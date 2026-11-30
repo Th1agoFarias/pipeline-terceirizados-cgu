@@ -1,14 +1,9 @@
-from pipelines.scraper import ScrapingClient
-from pipelines.constants import URL
+import logging
 
-client = ScrapingClient(URL)
+from pipelines.engine import ELTEngine
 
-links = client.get_links()
+logging.basicConfig(level=logging.INFO)
 
-print(links.keys())
+engine = ELTEngine()
 
-url = links["2019"]["Janeiro"]
-
-content = client.download_data(url)
-
-print(content[:80])
+engine.validate_bronze()

@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from prefect import flow, get_run_logger
 
 from pipelines.constants import MES_MAP, RAW_PREFIX
@@ -10,10 +11,41 @@ from pipelines.tasks import (
     is_processed,
     ensure_bucket,
     list_objects,
-    upload_parquet
+    upload_parquet,
+    build_bronze,
+    upload_bronze
 )
 
 
+def _is_valid_file(ano: str, mes: str, url: str) -> bool:
+
+    logger = get_run_logger()
+
+    if mes not in MES_MAP:
+        return False
+
+    if not url.lower().endswith((".csv", ".xlsx")):
+        logger.warning(f"Formato não suportado: {ano}/{mes}")
+        return False
+    return True
+
+
+def _process_file(ano:str, mes:str, url: str, filename: str) -> Path:
+    logger = get_run_logger()
+
+    if is_processed(ano, mes):
+
+       logger.info(f"Reaproveitando arquivo local: {filename}")
+
+       return Path("data/raw") / filename
+
+    logger.info(f"Processando: {ano}/{mes}")
+
+    df = extract_data(url)
+
+    return save_parquet(df, ano, mes)
+    
+    
 @flow(name="pipeline-raw-terceirizados", log_prints=True)
 def raw_terceirizados_flow():
 
@@ -22,45 +54,29 @@ def raw_terceirizados_flow():
     ensure_bucket()
 
     objetos_existentes = list_objects()
-
     dados = get_links()
 
     for ano, periodos in sorted(dados.items()):
 
         for mes, url in periodos.items():
 
-            if mes not in MES_MAP:
-                continue
-
-            if not url.lower().endswith((".csv", ".xlsx")):
-                logger.warning(f"Formato não suportado: {ano}/{mes}")
+            if not _is_valid_file(ano, mes, url):
                 continue
 
             mes_num = MES_MAP[mes]
 
             filename = f"terceirizados_{ano}-{mes_num}.parquet"
-
             object_name = f"{RAW_PREFIX}{filename}"
 
-            # Verifica se existe no RustFS
             if object_name in objetos_existentes:
+
                 logger.info(f"Objeto já processado: {object_name}")
+
                 continue
 
-            # Verifica se existe localmente
-            if is_processed(ano, mes_num):
-
-                file_path = Path("data/raw") / filename
-
-                logger.info(f"Reaproveitando arquivo local: {filename}")
-
-            else:
-
-                logger.info(f"Processando: {ano}/{mes}")
-
-                df = extract_data(url)
-
-                file_path = save_parquet(df, ano, mes_num)
+            file_path = _process_file(
+                ano, mes_num, url, filename
+            )
 
             upload_parquet(file_path)
 
@@ -69,6 +85,22 @@ def raw_terceirizados_flow():
     logger.info("Pipeline de ingestão concluído.")
 
 
+
+@flow(name="pipeline-bronze-terceirizados", log_prints=True)
+def bronze_terceirizados_flow():
+
+    logger = get_run_logger()
+
+    ensure_bucket()
+
+    file_path = build_bronze()
+
+    upload_bronze(file_path)
+
+    logger.info("Pipeline Bronze concluído com sucesso.")
+
+
 if __name__ == "__main__":
 
     raw_terceirizados_flow()
+    bronze_terceirizados_flow()

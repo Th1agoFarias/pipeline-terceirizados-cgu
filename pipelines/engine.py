@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 import logging
 
-from pipelines.constants import BUCKET_NAME, RAW_PREFIX
+from pipelines.constants import BUCKET_NAME, RAW_PREFIX, EXPECTED_COLUMNS
 
 logger = logging.getLogger(__name__)
 
@@ -84,39 +84,58 @@ class ELTEngine:
             conn.close()
 
         return self.bronze_path
-
+   
 
     def validate_bronze(self) -> None:
 
         conn = self.connect()
 
         try:
+            self.configure_s3(conn)
 
-            total = conn.execute("""
-                SELECT COUNT(*)
+            schema = conn.execute(
+                "DESCRIBE terceirizados"
+            ).df()
+
+            if schema["column_name"].tolist() != EXPECTED_COLUMNS:
+                raise ValueError("Schema da Bronze inválido.")
+
+            bronze_total, invalid_records = conn.execute("""
+                SELECT
+                    COUNT(*),
+                    COUNT(*) FILTER (
+                        WHERE Ano_Carga IS NULL
+                           OR Num_Mes_Carga IS NULL
+                           OR TRIM(Ano_Carga) = ''
+                           OR TRIM(Num_Mes_Carga) = ''
+                    )
                 FROM terceirizados
+            """).fetchone()
+
+            if bronze_total == 0:
+                raise ValueError("Tabela Bronze vazia.")
+
+            if invalid_records > 0:
+                raise ValueError(
+                    f"Registros sem período: {invalid_records}"
+                )
+
+            raw_total = conn.execute(f"""
+                SELECT COUNT(*)
+                FROM read_parquet(
+                    's3://{BUCKET_NAME}/{RAW_PREFIX}*.parquet',
+                    union_by_name=true
+                )
             """).fetchone()[0]
 
-            logger.info(f"Total de registros: {total}")
+            if raw_total != bronze_total:
+                raise ValueError(
+                    f"Divergência: Raw={raw_total}, Bronze={bronze_total}"
+                )
 
-            schema = conn.execute("""
-                DESCRIBE terceirizados
-            """).df()
-
-            print(schema)
-
-            periodos = conn.execute("""
-                SELECT
-                    Ano_Carga,
-                    Num_Mes_Carga,
-                    COUNT(*) AS total_registros
-                FROM terceirizados
-                GROUP BY Ano_Carga, Num_Mes_Carga
-                ORDER BY Ano_Carga, Num_Mes_Carga
-            """).df()
-
-            print(periodos)
+            logger.info(f"Total de registros: {bronze_total}")
+            logger.info("Camada Bronze validada com sucesso.")
 
         finally:
-
             conn.close()
+    
