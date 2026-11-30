@@ -7,6 +7,7 @@ from prefect.cache_policies import NO_CACHE
 from pipelines.constants import URL, BUCKET_NAME, RAW_PREFIX
 from pipelines.scraper import ScrapingClient
 from pipelines.storage import StorageClient
+from pipelines.engine import ELTEngine
 
 
 @task(name="Get links")
@@ -83,3 +84,20 @@ def upload_parquet(file_path: Path) -> None:
     object_name = f"{RAW_PREFIX}{file_path.name}"
 
     client.upload_file(bucket_name=BUCKET_NAME, object_name=object_name, file_path=str(file_path))
+
+@task(name="Build Bronze", cache_policy=NO_CACHE)
+def build_bronze() ->Path:
+    engine = ELTEngine()
+    file_path = engine.create_bronze()
+    engine.validate_bronze()
+    return file_path
+
+@task(name="Upload Bronze", cache_policy=NO_CACHE)
+def upload_bronze(file_path: Path) -> None:
+    client = StorageClient()
+
+    client.upload_file(
+        bucket_name=BUCKET_NAME,
+        object_name=f"bronze/{file_path.name}",
+        file_path=str(file_path)
+    )
