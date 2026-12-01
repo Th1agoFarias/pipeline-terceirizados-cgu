@@ -8,3 +8,12 @@ sources:
     tables:
       - name: terceirizados
         description: Dados brutos de terceirizados da CGU.
+
+
+  - name: silver
+    database: silver
+    schema: main
+
+    tables:
+      - name: terceirizados_silver
+        description: Dados tratados e padronizados da CGU.
