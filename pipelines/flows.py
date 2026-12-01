@@ -13,7 +13,8 @@ from pipelines.tasks import (
     list_objects,
     upload_parquet,
     build_bronze,
-    upload_bronze
+    upload_bronze, 
+    build_silver, upload_silver
 )
 
 
@@ -99,8 +100,16 @@ def bronze_terceirizados_flow():
 
     logger.info("Pipeline Bronze concluído com sucesso.")
 
+@flow(name="pipeline-silver-terceirizados", log_prints=True)
+def silver_terceirizados_flow():
+    logger = get_run_logger()
+    ensure_bucket()
+    file_path = build_silver()
+    upload_silver(file_path)
+    logger.info("Pipeline Silver concluído com sucesso.")
 
 if __name__ == "__main__":
 
     raw_terceirizados_flow()
     bronze_terceirizados_flow()
+    silver_terceirizados_flow()

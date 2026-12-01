@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: bronze
+    schema: main
+
+    tables:
+      - name: terceirizados
+        description: Dados brutos de terceirizados da CGU.
