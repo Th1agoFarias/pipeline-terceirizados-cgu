@@ -1,0 +1,13 @@
+name: terceirizados
+version: "1.0.0"
+config-version: 2
+
+profile: terceirizados
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+models:
+  terceirizados:
+    silver:
+      +materialized: table

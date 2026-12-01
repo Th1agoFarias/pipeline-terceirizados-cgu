@@ -7,3 +7,10 @@ data/
 downloads/
 *.parquet
 *.duckdb
+
+# dbt
+logs/
+dbt/logs/
+dbt/target/
+dbt/dbt_packages/
+dbt/.user.yml

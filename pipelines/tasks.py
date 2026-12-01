@@ -1,4 +1,5 @@
 import pandas as pd
+import subprocess
 
 from pathlib import Path
 from prefect import task, get_run_logger
@@ -101,3 +102,27 @@ def upload_bronze(file_path: Path) -> None:
         object_name=f"bronze/{file_path.name}",
         file_path=str(file_path)
     )
+
+
+@task(name="Build Silver", cache_policy= NO_CACHE)
+def build_silver() -> Path:
+
+    output_dir = Path('data/silver')
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    subprocess.run(
+        [
+            "dbt", "build",
+            "--project-dir", "dbt",
+            "--profiles-dir", "dbt",
+            "--select", "terceirizados_silver"
+        ], check=True)
+
+    return output_dir/"terceirizados-silver.duckdb"
+
+@task(name="Upload Silver", cache_policy=NO_CACHE)
+def upload_silver(file_path: Path) -> None:
+
+    client = StorageClient()
+
+    client.upload_file(bucket_name=BUCKET_NAME, object_name=f"silver/{file_path.name}", file_path=str(file_path))

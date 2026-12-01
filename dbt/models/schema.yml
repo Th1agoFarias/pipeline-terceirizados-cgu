@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: terceirizados_silver
+    description: Dados de terceirizados da CGU tratados e padronizados.
+
+    columns:
+      - name: id_terceirizado
+        data_tests:
+          - not_null
+
+      - name: mes_referencia_data
+        data_tests:
+          - not_null
+
+      - name: ano_carga
+        data_tests:
+          - not_null
+
+      - name: mes_carga_numero
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 5, 9]
+                quote: false
