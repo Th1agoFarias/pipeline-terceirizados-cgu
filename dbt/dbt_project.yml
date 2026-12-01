@@ -11,3 +11,6 @@ models:
   terceirizados:
     silver:
       +materialized: table
+
+    gold:
+      +materialized: table

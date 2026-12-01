@@ -7,8 +7,17 @@ terceirizados:
       path: data/silver/terceirizados-silver.duckdb
       schema: main
       threads: 4
-
       attach:
         - path: data/bronze/terceirizados-bronze.duckdb
           alias: bronze
+          read_only: true
+
+    gold:
+      type: duckdb
+      path: data/gold/terceirizados-gold.duckdb
+      schema: main
+      threads: 4
+      attach:
+        - path: data/silver/terceirizados-silver.duckdb
+          alias: silver
           read_only: true

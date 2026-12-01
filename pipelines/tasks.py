@@ -126,3 +126,35 @@ def upload_silver(file_path: Path) -> None:
     client = StorageClient()
 
     client.upload_file(bucket_name=BUCKET_NAME, object_name=f"silver/{file_path.name}", file_path=str(file_path))
+
+
+@task(name="Build Gold", cache_policy=NO_CACHE)
+def build_gold() -> Path:
+
+    output_dir = Path("data/gold")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    subprocess.run(
+        [
+            "dbt", "build",
+            "--project-dir", "dbt",
+            "--profiles-dir", "dbt",
+            "--target", "gold",
+            "--select", "terceirizados_gold"
+        ],
+        check=True
+    )
+
+    return output_dir / "terceirizados-gold.duckdb"
+
+
+@task(name="Upload Gold", cache_policy=NO_CACHE)
+def upload_gold(file_path: Path) -> None:
+
+    client = StorageClient()
+
+    client.upload_file(
+        bucket_name=BUCKET_NAME,
+        object_name=f"gold/{file_path.name}",
+        file_path=str(file_path)
+    )
