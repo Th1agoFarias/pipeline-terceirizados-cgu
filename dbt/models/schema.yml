@@ -24,16 +24,16 @@ models:
               arguments:
                 values: [1, 5, 9]
                 quote: false
-      
-      - name: terceirizados_gold
-        description: Dados de terceirizados preparados para consumo pela API REST.
 
-        columns:
-          - name: id_terceirizado
-            data_tests:
-              - not_null
-              - unique
+  - name: terceirizados_gold
+    description: Dados preparados para consumo pela API REST.
 
-          - name: mes_referencia_data
-            data_tests:
-              - not_null
+    columns:
+      - name: id_terceirizado
+        data_tests:
+          - not_null
+          - unique
+
+      - name: mes_referencia_data
+        data_tests:
+          - not_null

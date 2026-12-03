@@ -103,9 +103,15 @@ def gold_terceirizados_flow():
 
     logger.info("Pipeline Gold concluído com sucesso.")
 
-if __name__ == "__main__":
+@flow(name="pipeline-terceirizados", log_prints=True)
+def terceirizados_pipeline():
 
     raw_terceirizados_flow()
     bronze_terceirizados_flow()
     silver_terceirizados_flow()
     gold_terceirizados_flow()
+
+
+if __name__ == "__main__":
+
+    terceirizados_pipeline()
