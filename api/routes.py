@@ -35,7 +35,12 @@ def lock_gold(func):
 
 logger = logging.getLogger("uvicorn.error")
 
-@router.get("", response_model=PaginatedResponse)
+@router.get("", response_model=PaginatedResponse, summary="Listar terceirizados",
+    description="Retorna os terceirizados com paginação e ordenação crescente por ID.",
+    responses={
+        422: {"description": "Parâmetros inválidos."},
+        500: {"description": "Erro interno ao consultar o banco."}
+    })
 @lock_gold
 @cached(
     cache=cache,
@@ -77,13 +82,22 @@ def list_terceirizados(
 
     return PaginatedResponse(
         total_count=total,
+        total_pages=(total + page_size - 1) // page_size,
         page=page,
         page_size=page_size,
         items=items
     )
 
 
-@router.get("/{id_terceirizado}", response_model=TerceirizadoFull)
+@router.get("/{id_terceirizado}", response_model=TerceirizadoFull,
+    summary="Consultar terceirizado por ID",
+    description="Retorna todos os campos do terceirizado na camada Gold.",
+    responses={
+        404: {"description": "Terceirizado não encontrado."},
+        422: {"description": "ID inválido."},
+        500: {"description": "Erro interno ao consultar o banco."}
+    }
+)
 @lock_gold
 @cached(
     cache=cache,

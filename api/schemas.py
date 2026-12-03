@@ -39,6 +39,7 @@ class TerceirizadoFull(TerceirizadoBase):
 class PaginatedResponse(BaseModel):
 
     total_count: int
+    total_pages: int
     page: int
     page_size: int
     items: list[TerceirizadoBase]
