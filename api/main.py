@@ -4,7 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 
-from api.database import load_data
+from api.database import load_data, gold_lock
 from api.routes import router, cache, cache_lock
 
 @asynccontextmanager
@@ -38,7 +38,8 @@ app.include_router(router)
 
 def refresh_data():
     try:
-        load_data()
+        with gold_lock:
+            load_data()
         with cache_lock:
             cache.clear()
         return {"status": "dados atualizados com sucesso"}

@@ -4,6 +4,8 @@ from fastapi import APIRouter, Query, HTTPException
 
 from api.database import get_connection
 from api.schemas import PaginatedResponse, TerceirizadoFull
+from functools import wraps
+from api.database import get_connection, gold_lock
 from threading import Lock
 from cachetools import TTLCache, cached
 from api.config import CACHE_TTL, CACHE_MAXSIZE
@@ -22,10 +24,24 @@ cache = TTLCache(
 
 cache_lock = Lock()
 
+def lock_gold(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+
+        with gold_lock:
+            return func(*args, **kwargs)
+    
+    return wrapper
+
 logger = logging.getLogger("uvicorn.error")
 
 @router.get("", response_model=PaginatedResponse)
-@cached(cache=cache, key=lambda page, page_size: ("list", page, page_size), lock=cache_lock)
+@lock_gold
+@cached(
+    cache=cache,
+    key=lambda page, page_size: ("list", page, page_size),
+    lock=cache_lock
+)
 def list_terceirizados(
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=100)
@@ -68,7 +84,12 @@ def list_terceirizados(
 
 
 @router.get("/{id_terceirizado}", response_model=TerceirizadoFull)
-@cached(cache=cache, key=lambda id_terceirizado: ("get", id_terceirizado), lock=cache_lock)
+@lock_gold
+@cached(
+    cache=cache,
+    key=lambda id_terceirizado: ("get", id_terceirizado),
+    lock=cache_lock
+)
 def get_terceirizado(id_terceirizado: int):
 
     logger.info(
