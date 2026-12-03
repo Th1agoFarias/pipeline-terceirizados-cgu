@@ -1,6 +1,8 @@
 from pathlib import Path
 
-DB_PATH = Path('data/gold/terceirizados-gold.duckdb')
+DB_PATH = Path("data/api/terceirizados-gold.duckdb")
+
+GOLD_OBJECT = "gold/terceirizados-gold.duckdb"
 
 API_PORT = 8000
 CACHE_TTL = 300
