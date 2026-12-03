@@ -1,4 +1,3 @@
-from pathlib import Path
 
 from prefect import flow, get_run_logger
 
@@ -7,8 +6,6 @@ from pipelines.constants import MES_MAP, RAW_PREFIX
 from pipelines.tasks import (
     get_links,
     extract_data,
-    save_parquet,
-    is_processed,
     ensure_bucket,
     list_objects,
     upload_parquet,
@@ -34,20 +31,10 @@ def _is_valid_file(ano: str, mes: str, url: str) -> bool:
     return True
 
 
-def _process_file(ano:str, mes:str, url: str, filename: str) -> Path:
-    logger = get_run_logger()
-
-    if is_processed(ano, mes):
-
-       logger.info(f"Reaproveitando arquivo local: {filename}")
-
-       return Path("data/raw") / filename
-
-    logger.info(f"Processando: {ano}/{mes}")
+def _process_file(ano: str, mes: str, url: str) -> None:
 
     df = extract_data(url)
-
-    return save_parquet(df, ano, mes)
+    upload_parquet(df, ano, mes)
     
     
 @flow(name="pipeline-raw-terceirizados", log_prints=True)
@@ -57,36 +44,28 @@ def raw_terceirizados_flow():
 
     ensure_bucket()
 
-    objetos_existentes = list_objects()
-    dados = get_links()
+    existing_objects = set(list_objects())
+    links = get_links()
 
-    for ano, periodos in sorted(dados.items()):
-
-        for mes, url in periodos.items():
+    for ano, meses in sorted(links.items()):
+        for mes, url in meses.items():
 
             if not _is_valid_file(ano, mes, url):
                 continue
 
-            mes_num = MES_MAP[mes]
+            mes_numero = MES_MAP[mes]
 
-            filename = f"terceirizados_{ano}-{mes_num}.parquet"
-            object_name = f"{RAW_PREFIX}{filename}"
+            object_name = f"{RAW_PREFIX}terceirizados_{ano}-{mes_numero}.parquet"
 
-            if object_name in objetos_existentes:
-
-                logger.info(f"Objeto já processado: {object_name}")
-
+            if object_name in existing_objects:
+                logger.info(f"Arquivo já processado: {ano}/{mes}")
                 continue
 
-            file_path = _process_file(
-                ano, mes_num, url, filename
-            )
+            _process_file(ano, mes_numero, url)
 
-            upload_parquet(file_path)
+            existing_objects.add(object_name)
 
-            objetos_existentes.add(object_name)
-
-    logger.info("Pipeline de ingestão concluído.")
+    logger.info("Pipeline Raw concluído com sucesso.")
 
 
 
@@ -124,9 +103,15 @@ def gold_terceirizados_flow():
 
     logger.info("Pipeline Gold concluído com sucesso.")
 
-if __name__ == "__main__":
+@flow(name="pipeline-terceirizados", log_prints=True)
+def terceirizados_pipeline():
 
     raw_terceirizados_flow()
     bronze_terceirizados_flow()
     silver_terceirizados_flow()
     gold_terceirizados_flow()
+
+
+if __name__ == "__main__":
+
+    terceirizados_pipeline()

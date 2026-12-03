@@ -2,6 +2,7 @@ import os
 import logging
 import boto3
 
+from io import BytesIO
 from botocore.config import Config
 from botocore.exceptions import ClientError
 from dotenv import load_dotenv
@@ -108,3 +109,13 @@ class StorageClient:
         logger.info(f"Arquivo recuperado: {file_path}")
 
         return file_path
+
+    def upload_buffer( self,bucket_name: str, object_name: str,buffer: BytesIO) -> None:
+
+        buffer.seek(0)
+
+        self.client.upload_fileobj(
+            buffer,
+            bucket_name,
+            object_name
+        )
