@@ -1,11 +1,14 @@
 import duckdb
 import logging
 
+from threading import Lock
 from api.config import DB_PATH, GOLD_OBJECT
 from pipelines.storage import StorageClient
 from pipelines.constants import BUCKET_NAME
 
 logger = logging.getLogger("uvicorn.error")
+
+gold_lock = Lock()
 
 def get_connection():
     return duckdb.connect(database=str(DB_PATH), read_only=True)
