@@ -19,5 +19,14 @@ services:
     volumes:
       - rustfs_data:/data
 
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    container_name: jaeger
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4318:4318"
+
 volumes:
   rustfs_data:
