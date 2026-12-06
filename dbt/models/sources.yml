@@ -5,15 +5,126 @@ sources:
     database: bronze
     schema: main
 
+    description: >
+      Camada Bronze do pipeline ELT de terceirizados da CGU.
+      Consolida os arquivos Parquet armazenados no RustFS
+      em um banco DuckDB.
+
     tables:
       - name: terceirizados
-        description: Dados brutos de terceirizados da CGU.
+        description: >
+          Tabela consolidada dos registros de origem, preservando
+          os nomes originais das 23 colunas.
+          As conversões de tipos e padronizações são realizadas
+          posteriormente na camada Silver.
+
+        columns:
+          - name: id_terc
+            description: Identificador do registro de origem.
+            data_type: varchar
+
+          - name: sg_orgao_sup_tabela_ug
+            description: Sigla do órgão superior à unidade gestora.
+            data_type: varchar
+
+          - name: cd_ug_gestora
+            description: Código SIAFI da unidade gestora.
+            data_type: varchar
+
+          - name: nm_ug_tabela_ug
+            description: Denominação da unidade gestora.
+            data_type: varchar
+
+          - name: sg_ug_gestora
+            description: Sigla da unidade gestora.
+            data_type: varchar
+
+          - name: nr_contrato
+            description: Identificação do contrato de terceirização.
+            data_type: varchar
+
+          - name: nr_cnpj
+            description: CNPJ informado para a empresa contratada.
+            data_type: varchar
+
+          - name: nm_razao_social
+            description: Razão social da empresa contratada.
+            data_type: varchar
+
+          - name: nr_cpf
+            description: CPF informado na base de origem.
+            data_type: varchar
+
+          - name: nm_terceirizado
+            description: Nome do trabalhador terceirizado.
+            data_type: varchar
+
+          - name: nm_categoria_profissional
+            description: Classificação CBO e descrição da ocupação.
+            data_type: varchar
+
+          - name: nm_escolaridade
+            description: Escolaridade requerida para a ocupação.
+            data_type: varchar
+
+          - name: nr_jornada
+            description: Jornada semanal informada na fonte.
+            data_type: varchar
+
+          - name: nm_unidade_prestacao
+            description: Identificação da unidade de prestação dos serviços.
+            data_type: varchar
+
+          - name: vl_mensal_salario
+            description: Remuneração mensal no formato textual de origem.
+            data_type: varchar
+
+          - name: vl_mensal_custo
+            description: Custo mensal no formato textual de origem.
+            data_type: varchar
+
+          - name: Num_Mes_Carga
+            description: Representação numérica original do mês da carga.
+            data_type: varchar
+
+          - name: Mes_Carga
+            description: Nome do mês informado na carga.
+            data_type: varchar
+
+          - name: Ano_Carga
+            description: Ano informado na carga.
+            data_type: varchar
+
+          - name: sg_orgao
+            description: Sigla do órgão de atuação do trabalhador.
+            data_type: varchar
+
+          - name: nm_orgao
+            description: Denominação do órgão de atuação do trabalhador.
+            data_type: varchar
+
+          - name: cd_orgao_siafi
+            description: Identificação SIAFI do órgão.
+            data_type: varchar
+
+          - name: cd_orgao_siape
+            description: Identificação SIAPE do órgão.
+            data_type: varchar
 
 
   - name: silver
     database: silver
     schema: main
 
+    description: >
+      Banco DuckDB da camada Silver, contendo os registros
+      tratados e padronizados.
+
     tables:
       - name: terceirizados_silver
-        description: Dados tratados e padronizados da CGU.
+        description: >
+          Fonte utilizada para a construção da camada Gold.
+          Contém as 24 colunas produzidas pelo modelo Silver,
+          incluindo a data de referência derivada do período da carga.
+          O banco é anexado em modo somente leitura durante
+          o processamento da Gold.

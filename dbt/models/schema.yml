@@ -2,22 +2,105 @@ version: 2
 
 models:
   - name: terceirizados_silver
-    description: Dados de terceirizados da CGU tratados e padronizados.
+    description: >
+      Dados de trabalhadores terceirizados do Poder Executivo Federal,
+      disponibilizados pela CGU, tratados e padronizados a partir
+      da camada Bronze.
+
+      O modelo realiza a conversão de tipos, remoção de espaços
+      nas extremidades dos campos textuais, padronização de valores
+      monetários e construção da data de referência.
+
+      Cada linha representa um registro de terceirizado informado
+      na base de origem. O modelo é reconstruído integralmente
+      a cada processamento.
 
     columns:
       - name: id_terceirizado
+        description: Identificador do registro na base da CGU.
+        data_type: bigint
         data_tests:
           - not_null
 
-      - name: mes_referencia_data
-        data_tests:
-          - not_null
+      - name: terceirizado_nome
+        description: Nome completo do trabalhador terceirizado.
+        data_type: varchar
 
-      - name: ano_carga
-        data_tests:
-          - not_null
+      - name: cpf
+        description: CPF do trabalhador, preservando o formato disponibilizado pela fonte.
+        data_type: varchar
+
+      - name: categoria_profissional_nome
+        description: Código CBO e descrição da ocupação do trabalhador.
+        data_type: varchar
+
+      - name: escolaridade_nome
+        description: Escolaridade exigida para o exercício da ocupação.
+        data_type: varchar
+
+      - name: jornada_quantidade
+        description: Jornada semanal em horas. Valores não conversíveis são representados como nulos.
+        data_type: integer
+
+      - name: salario_mensal_valor
+        description: Remuneração mensal em reais, convertida para decimal com duas casas.
+        data_type: "decimal(18,2)"
+
+      - name: custo_mensal_valor
+        description: Custo mensal total do trabalhador em reais.
+        data_type: "decimal(18,2)"
+
+      - name: cnpj
+        description: CNPJ da empresa contratada, mantido como texto.
+        data_type: varchar
+
+      - name: empresa_razao_social_nome
+        description: Razão social da empresa prestadora do serviço.
+        data_type: varchar
+
+      - name: contrato_numero
+        description: Identificação do contrato de terceirização.
+        data_type: varchar
+
+      - name: orgao_superior_sigla
+        description: Sigla do órgão superior ao qual a unidade gestora está vinculada.
+        data_type: varchar
+
+      - name: orgao_sigla
+        description: Sigla do órgão de atuação do trabalhador.
+        data_type: varchar
+
+      - name: orgao_nome
+        description: Denominação do órgão de atuação do trabalhador.
+        data_type: varchar
+
+      - name: orgao_codigo_siafi
+        description: Identificação do órgão no SIAFI.
+        data_type: varchar
+
+      - name: orgao_codigo_siape
+        description: Identificação do órgão no SIAPE.
+        data_type: varchar
+
+      - name: unidade_gestora_codigo
+        description: Identificação da unidade gestora no SIAFI.
+        data_type: varchar
+
+      - name: unidade_gestora_nome
+        description: Denominação da unidade gestora vinculada ao registro.
+        data_type: varchar
+
+      - name: unidade_gestora_sigla
+        description: Sigla da unidade gestora.
+        data_type: varchar
+
+      - name: unidade_prestacao_nome
+        description: Unidade em que o trabalhador presta seus serviços.
+        data_type: varchar
 
       - name: mes_carga_numero
+        description: Mês numérico de referência da carga, correspondente a janeiro, maio ou setembro.
+        data_type: integer
         data_tests:
           - not_null
           - accepted_values:
@@ -25,15 +108,136 @@ models:
                 values: [1, 5, 9]
                 quote: false
 
+      - name: mes_carga_nome
+        description: Representação textual do mês da carga.
+        data_type: varchar
+
+      - name: ano_carga
+        description: Ano correspondente à carga de dados.
+        data_type: integer
+        data_tests:
+          - not_null
+
+      - name: mes_referencia_data
+        description: Data construída a partir do ano e mês da carga, utilizando o primeiro dia do mês.
+        data_type: date
+        data_tests:
+          - not_null
+
+
   - name: terceirizados_gold
-    description: Dados preparados para consumo pela API REST.
+    description: >
+      Modelo final de dados de terceirizados da CGU, preparado
+      para consumo pela API REST.
+
+      Preserva os registros, atributos e tipos definidos na camada
+      Silver, sem realizar agregações ou transformações adicionais.
+
+      As quatro primeiras colunas correspondem aos campos retornados
+      pelo endpoint de listagem. O endpoint de consulta individual
+      disponibiliza todos os atributos do registro.
+
+      A granularidade corresponde a um registro identificado por
+      id_terceirizado, cuja unicidade é validada por teste de qualidade.
 
     columns:
       - name: id_terceirizado
+        description: Identificador único do registro utilizado nas consultas da API.
+        data_type: bigint
         data_tests:
           - not_null
           - unique
 
+      - name: orgao_superior_sigla
+        description: Sigla do órgão superior, disponibilizada na listagem e no detalhamento da API.
+        data_type: varchar
+
+      - name: cnpj
+        description: CNPJ da empresa contratada, disponibilizado pela API.
+        data_type: varchar
+
+      - name: cpf
+        description: CPF do trabalhador no formato preservado pela Silver.
+        data_type: varchar
+
+      - name: terceirizado_nome
+        description: Nome completo do trabalhador terceirizado.
+        data_type: varchar
+
+      - name: categoria_profissional_nome
+        description: Código CBO e descrição da ocupação.
+        data_type: varchar
+
+      - name: escolaridade_nome
+        description: Escolaridade exigida pela ocupação.
+        data_type: varchar
+
+      - name: jornada_quantidade
+        description: Quantidade de horas da jornada semanal.
+        data_type: integer
+
+      - name: salario_mensal_valor
+        description: Remuneração mensal do trabalhador em reais.
+        data_type: "decimal(18,2)"
+
+      - name: custo_mensal_valor
+        description: Custo mensal total do trabalhador em reais.
+        data_type: "decimal(18,2)"
+
+      - name: empresa_razao_social_nome
+        description: Razão social da empresa prestadora do serviço.
+        data_type: varchar
+
+      - name: contrato_numero
+        description: Identificação do contrato de terceirização.
+        data_type: varchar
+
+      - name: orgao_sigla
+        description: Sigla do órgão de atuação do trabalhador.
+        data_type: varchar
+
+      - name: orgao_nome
+        description: Denominação do órgão de atuação do trabalhador.
+        data_type: varchar
+
+      - name: orgao_codigo_siafi
+        description: Identificação do órgão no SIAFI.
+        data_type: varchar
+
+      - name: orgao_codigo_siape
+        description: Identificação do órgão no SIAPE.
+        data_type: varchar
+
+      - name: unidade_gestora_codigo
+        description: Identificação da unidade gestora no SIAFI.
+        data_type: varchar
+
+      - name: unidade_gestora_nome
+        description: Denominação da unidade gestora.
+        data_type: varchar
+
+      - name: unidade_gestora_sigla
+        description: Sigla da unidade gestora.
+        data_type: varchar
+
+      - name: unidade_prestacao_nome
+        description: Unidade de prestação dos serviços.
+        data_type: varchar
+
+      - name: mes_carga_numero
+        description: Mês numérico da carga.
+        data_type: integer
+
+      - name: mes_carga_nome
+        description: Representação textual do mês da carga.
+        data_type: varchar
+
+      - name: ano_carga
+        description: Ano correspondente à carga de dados.
+        data_type: integer
+
       - name: mes_referencia_data
+        description: Primeiro dia do mês de referência do registro.
+        data_type: date
         data_tests:
           - not_null
