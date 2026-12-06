@@ -19,16 +19,11 @@ tracer = trace.get_tracer(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    provider = setup_telemetry(app)
-
     try:
-
         await asyncio.to_thread(load_data)
-
         yield
 
     finally:
-
         shutdown_telemetry(provider)
 
 
