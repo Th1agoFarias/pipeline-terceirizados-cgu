@@ -28,5 +28,100 @@ services:
       - "127.0.0.1:16686:16686"
       - "127.0.0.1:4318:4318"
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+
+    container_name: terceirizados-api
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8001:8000"
+
+    env_file:
+      - .env
+
+    environment:
+      S3_ENDPOINT_URL: http://rustfs:9000
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_ENABLED: "true"
+
+    depends_on:
+      - rustfs
+      - jaeger
+
+  prefect-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.pipeline
+
+    image: terceirizados-pipeline:local
+    container_name: prefect-server
+    restart: unless-stopped
+
+    command: prefect server start --host 0.0.0.0
+
+    ports:
+      - "127.0.0.1:4301:4200"
+
+    environment:
+      PREFECT_HOME: /root/.prefect
+      PREFECT_SERVER_UI_API_URL: http://localhost:4301/api
+
+    volumes:
+      - prefect_data:/root/.prefect
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  prefect-runner:
+    image: terceirizados-pipeline:local
+    restart: unless-stopped
+    command: python -m pipelines.deploy
+
+    env_file:
+      - .env
+
+    environment:
+      S3_ENDPOINT_URL: http://rustfs:9000
+      PREFECT_API_URL: http://prefect-server:4200/api
+
+    depends_on:
+      rustfs:
+        condition: service_started
+      prefect-server:
+        condition: service_healthy
+
+    volumes:
+      - pipeline_data:/app/data
+
+  pipeline:
+    image: terceirizados-pipeline:local
+
+    env_file:
+      - .env
+
+    environment:
+      S3_ENDPOINT_URL: http://rustfs:9000
+      PREFECT_API_URL: http://prefect-server:4200/api
+
+    depends_on:
+      rustfs:
+        condition: service_started
+      prefect-server:
+        condition: service_healthy
+
+    volumes:
+      - pipeline_data:/app/data
+
+    profiles:
+      - batch
+
 volumes:
   rustfs_data:
+  prefect_data:
+  pipeline_data:
