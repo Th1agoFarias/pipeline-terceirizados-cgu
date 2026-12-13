@@ -29,26 +29,6 @@ O RustFS é utilizado como armazenamento de objetos
 compatível com S3 para persistir os arquivos Parquet 
 e os bancos DuckDB das camadas Bronze, Silver e Gold.
 
-## Tecnologias
-
-| Tecnologia | Responsabilidade |
-|---|---|
-| Python | Desenvolvimento do pipeline |
-| Prefect 3 | Orquestração e agendamento |
-| Pandas | Leitura dos arquivos de origem |
-| BeautifulSoup | Web scraping |
-| PyArrow | Conversão para Parquet |
-| Boto3 | Comunicação com armazenamento S3 |
-| RustFS | Armazenamento de objetos |
-| DuckDB | Processamento analítico |
-| dbt Core | Transformação e qualidade dos dados |
-| FastAPI | Disponibilização dos dados |
-| Cachetools | Cache em memória |
-| OpenTelemetry | Instrumentação da API |
-| Jaeger | Visualização de traces |
-| Pytest | Testes automatizados |
-| Docker Compose | Containerização dos serviços |
-| uv | Gerenciamento de dependências |
 
 ## Estrutura do projeto
 
