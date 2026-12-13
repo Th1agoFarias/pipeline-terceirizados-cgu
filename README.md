@@ -24,35 +24,6 @@ Construir uma solução de dados capaz de:
 - Monitorar o processamento e o desempenho das consultas;
 - Automatizar a execução periódica do pipeline.
 
-## Arquitetura
-
-```mermaid
-flowchart TD
-    CGU["CGU - CSV e XLSX"]
-    RAW["Raw - Parquet"]
-    BRONZE["Bronze - DuckDB"]
-    SILVER["Silver - dbt + DuckDB"]
-    GOLD["Gold - dbt + DuckDB"]
-    API["FastAPI"]
-    CACHE["TTLCache"]
-    CLIENT["Cliente / Swagger"]
-    PREFECT["Prefect"]
-    JAEGER["Jaeger"]
-
-    CGU -->|Web Scraping| RAW
-    RAW --> BRONZE
-    BRONZE --> SILVER
-    SILVER --> GOLD
-    GOLD -->|RustFS| API
-    API <--> CACHE
-    API --> CLIENT
-    API -.->|OpenTelemetry| JAEGER
-
-    PREFECT -.-> RAW
-    PREFECT -.-> BRONZE
-    PREFECT -.-> SILVER
-    PREFECT -.-> GOLD
-```
 
 O RustFS é utilizado como armazenamento de objetos 
 compatível com S3 para persistir os arquivos Parquet 
@@ -541,8 +512,3 @@ local e não constituem um benchmark controlado.
 - [dbt](https://docs.getdbt.com/)
 - [FastAPI](https://fastapi.tiangolo.com/)
 
-## Autor
-
-Desenvolvido por Thiago Farias.
-
-Projeto de portfólio em Engenharia de Dados.
