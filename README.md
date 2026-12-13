@@ -467,20 +467,6 @@ uma consulta apresentou redução de aproximadamente
 Esses valores representam observações do ambiente 
 local e não constituem um benchmark controlado.
 
-## Limitações e decisões técnicas
-
-- A ingestão Raw é incremental por período, 
-  enquanto as demais camadas são reconstruídas.
-- O agendamento depende da disponibilidade 
-  do computador e do runner.
-- Publicações atrasadas da CGU podem exigir 
-  uma execução manual.
-- O cache é mantido na memória do processo da API.
-- A atualização da API após a publicação 
-  da Gold é realizada manualmente.
-- A API é destinada à execução local e não possui 
-  autenticação para exposição pública.
-- O processamento utiliza DuckDB, priorizando 
   simplicidade operacional e execução local.
 
 ## Referências
